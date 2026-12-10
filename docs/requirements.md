@@ -13,7 +13,10 @@ Last updated: 2026-12-10
 - Import a job posting from a URL (structured data → HTML parsing → AI extraction → manual fallback)
 - Notes (recruiter/interview), follow-up dates, activity history
 - Dashboard, Kanban board, search/filter
-- Email + password login
+- Email + password login (sessions: ADR-0007)
+
+## Launch requirements (must exist before anyone besides the owner uses it)
+- Password reset (deferred from MVP — until then, owner uses a manual admin script; design-notes T13)
 
 ## Future (not MVP)
 - Browser extension for one-click import

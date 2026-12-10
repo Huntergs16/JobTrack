@@ -16,6 +16,7 @@
 | [0004](adr/0004-frontend-on-aws.md) | Host the Next.js frontend on AWS | Accepted — S3 + CloudFront |
 | [0005](adr/0005-extension-token-auth.md) | Browser extension authenticates with its own token | Accepted |
 | [0006](adr/0006-domain-route53.md) | Custom domain on Route 53 (`app.` / `api.`) | Accepted (name TBD) |
+| [0007](adr/0007-web-session-auth.md) | Web login: DB-backed sessions in HttpOnly cookies | Accepted |
 
 ## ADR template
 

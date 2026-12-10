@@ -17,4 +17,7 @@ The extension gets its own token, issued by the API.
 ## Consequences
 - + Revoke the extension without logging out the web app; can limit the token's scope (e.g. "create application" only).
 - − Need: token issuance flow, secure storage in the extension, expiry/refresh, revocation list.
-- Open: does the web app use cookies and the extension tokens, or tokens everywhere? (design-notes O5)
+- Web app uses cookie sessions instead (ADR-0007).
+
+## Storage (decided 2026-12-10)
+Extension tokens are stored like web sessions (ADR-0007): a random token is shown to the user once, and only its **hash** is saved in the database. Revoking = deleting the row. Creating a token requires re-entering the password.

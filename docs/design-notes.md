@@ -72,6 +72,24 @@ The goal of this file is to build the skill of *spotting* design problems. Each 
 - **Resolution:** Keep Route 53 privacy protection enabled; don't put a real name in the domain.
 - **Lesson:** Infrastructure choices create public records too (WHOIS, certificate transparency logs, DNS names). Apply the threat model to infrastructure, not just app data.
 
+### T12. Cookies vs. tokens for the web app (was O5)
+- **Tension:** Using tokens everywhere would mean one auth mechanism for web and extension — simpler on paper.
+- **Question that exposed it:** "If an attacker gets a script running in the page, what can it steal?"
+- **Resolution:** `HttpOnly` cookies for web (unreadable by scripts), separate token for the extension (ADR-0005, ADR-0007). CSRF handled with `SameSite=Lax` + `Origin` checks.
+- **Lesson:** Different clients have different threat models. **"One mechanism everywhere" is not automatically simpler if it weakens the most-used client.** Every defense shifts risk somewhere: cookies trade XSS risk for CSRF risk, which is easier to defend.
+
+### T13. Deferring password reset vs. inviting others
+- **Tension:** Reset is deferred from the MVP, but without it a forgotten password = permanent lockout.
+- **Question that exposed it:** "What happens on the worst day for this feature's absence?"
+- **Resolution:** Acceptable while the owner is the only user (manual admin script). Added to **launch requirements** in requirements.md.
+- **Lesson:** "Defer" needs a trigger. Write down *when* a deferred feature becomes mandatory, or it quietly ships missing.
+
+### T14. JWTs vs. database sessions
+- **Tension:** JWTs are the popular default and avoid a DB lookup per request.
+- **Question that exposed it:** "Does this system have the problem JWTs solve — and can it live with their weakness (no revocation)?"
+- **Resolution:** Database sessions (ADR-0007). Requirements need revocation ("log out everywhere", sensitive data), and most requests hit Neon anyway, so the saved lookup is negligible. Session IDs stored hashed.
+- **Lesson:** Popular ≠ right for you. Big systems use JWTs because of scale across many services. **Ask whether your system has the problem a technology was designed to solve.**
+
 ---
 
 ## Open — new questions created by recent decisions
@@ -86,11 +104,8 @@ The goal of this file is to build the skill of *spotting* design problems. Each 
 - **Likely answer:** Use the provider's connection pooler (e.g. Neon's pooled endpoint).
 - **Lesson:** Serverless compute + traditional database = ask "who manages connections?"
 
-### O5. Web session vs. extension token
-- The web app and the extension will authenticate differently (ADR-0005). Need to decide: cookie session for web + bearer token for extension, or tokens for both?
-- Cookies can be `HttpOnly` (invisible to JavaScript, safer against XSS) but need CSRF protection. Tokens in browser storage are readable by any injected script.
-- Also: session length, and whether password reset is in the MVP.
-- Extension token questions: where it's stored, how it expires, how it's revoked.
+### O8. Account creation, password policy, brute-force protection
+- In progress — see next batch of auth questions.
 
 ### O7. Product name / domain name
 - Not blocking — the domain only appears in config (CORS, certificate, extension API URL). "JobTrack" is the working name. Decide before deployment.
