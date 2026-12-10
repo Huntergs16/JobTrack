@@ -42,6 +42,36 @@ The goal of this file is to build the skill of *spotting* design problems. Each 
 - **Resolution:** Serverless Postgres outside AWS (ADR-0003); hybrid accepted.
 - **Lesson:** For low-traffic apps, **idle cost** matters more than per-request cost. Find the component that can't scale to zero.
 
+### T7. Neon vs. Supabase (was O3)
+- **Tension:** Supabase offers more features for free, which looks like a better deal.
+- **Question that exposed it:** "Which of these features would we actually use — and do any of them overlap with decisions we've already made?"
+- **Resolution:** Neon (ADR-0003). Supabase's built-in auth overlaps with our own Express auth (ADR-0001); unused auth is extra attack surface. Supabase's free tier also pauses after a week of inactivity and needs a manual restore, while Neon scales to zero and wakes automatically.
+- **Lesson:** More features isn't better. **Unused features are cost, complexity, and attack surface.** Also check *how* a free tier behaves when idle, not just its price.
+
+### T8. Next.js server features vs. a separate API (was O6)
+- **Tension:** Next.js is usually hosted with a server, but our data comes from a separate API, so the frontend may never need one.
+- **Question that exposed it:** "What does the frontend actually need to do on a server that the browser can't?"
+- **Resolution:** Static export to S3 + CloudFront (ADR-0004). Gives up SSR, server actions, and middleware — none needed for a private, API-driven app.
+- **Lesson:** A framework's default deployment model isn't a requirement. Earlier decisions (ADR-0001) can remove the need for features you'd otherwise pay for.
+
+### T9. Cross-origin cookies (was O4)
+- **Tension:** Frontend on CloudFront and API on API Gateway would get unrelated default domains, which makes cookie-based login fragile.
+- **Question that exposed it:** "Where does each piece live, and can the browser treat them as the same site?"
+- **Resolution:** Buy a domain (ADR-0006) and serve `app.<domain>` and `api.<domain>` — same site, so cookies work with `SameSite` protections.
+- **Lesson:** Domain layout is an architecture decision, not a deployment detail. It directly shapes your auth design.
+
+### T10. Registration vs. DNS hosting
+- **Tension:** Comparing registrar prices looked like a single choice.
+- **Question that exposed it:** "What am I actually paying for each year?"
+- **Resolution:** Route 53 for both (ADR-0006): ~$21/yr vs ~$10.50 at Cloudflare. The extra ~$10/yr buys alias records, automatic ACM certificate validation, and everything in one place for Terraform later.
+- **Lesson:** Registering a domain and hosting its DNS are **separate services** that can come from different providers. Price them separately.
+
+### T11. WHOIS exposes the owner
+- **Tension:** Domain registration publishes owner contact details by default — the same linkage risk as T2.
+- **Question that exposed it:** "What public records does this decision create about me?"
+- **Resolution:** Keep Route 53 privacy protection enabled; don't put a real name in the domain.
+- **Lesson:** Infrastructure choices create public records too (WHOIS, certificate transparency logs, DNS names). Apply the threat model to infrastructure, not just app data.
+
 ---
 
 ## Open — new questions created by recent decisions
@@ -56,18 +86,11 @@ The goal of this file is to build the skill of *spotting* design problems. Each 
 - **Likely answer:** Use the provider's connection pooler (e.g. Neon's pooled endpoint).
 - **Lesson:** Serverless compute + traditional database = ask "who manages connections?"
 
-### O3. Neon vs. Supabase
-- Neon: pure Postgres, scale-to-zero, branching. Supabase: Postgres plus auth/storage/APIs we don't plan to use.
-- To decide in ADR-0003.
-
-### O4. Frontend and API on different origins
-- **Why it matters:** If the web app and API live on different domains, cookies and CORS get complicated (SameSite rules, CSRF).
-- **Question to answer:** Serve both under one domain (e.g. `app.example.com` and `api.example.com`, or a single CloudFront with path routing)?
-
 ### O5. Web session vs. extension token
 - The web app and the extension will authenticate differently (ADR-0005). Need to decide: cookie session for web + bearer token for extension, or tokens for both?
+- Cookies can be `HttpOnly` (invisible to JavaScript, safer against XSS) but need CSRF protection. Tokens in browser storage are readable by any injected script.
+- Also: session length, and whether password reset is in the MVP.
 - Extension token questions: where it's stored, how it expires, how it's revoked.
 
-### O6. Amplify vs. S3 + CloudFront for the frontend
-- Amplify: supports Next.js server features, easier. S3 + CloudFront: static export only, cheaper, more to learn.
-- Depends on whether the frontend needs server-side rendering — since the API is separate, it may not.
+### O7. Product name / domain name
+- Not blocking — the domain only appears in config (CORS, certificate, extension API URL). "JobTrack" is the working name. Decide before deployment.
