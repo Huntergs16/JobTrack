@@ -90,6 +90,30 @@ The goal of this file is to build the skill of *spotting* design problems. Each 
 - **Resolution:** Database sessions (ADR-0007). Requirements need revocation ("log out everywhere", sensitive data), and most requests hit Neon anyway, so the saved lookup is negligible. Session IDs stored hashed.
 - **Lesson:** Popular ≠ right for you. Big systems use JWTs because of scale across many services. **Ask whether your system has the problem a technology was designed to solve.**
 
+### T15. Invite codes: bearer secret vs. bound to a person
+- **Tension:** An unbound invite code works for anyone who obtains it — forwarded messages, screenshots.
+- **Question that exposed it:** "If this secret leaks, who can use it?"
+- **Resolution:** Codes are bound to an email, single-use, 7-day expiry, stored hashed (ADR-0008).
+- **Lesson:** For any secret, define its **scope** (who), **lifetime** (how long), and **uses** (how many). Same three questions apply to sessions, API tokens, and invite codes.
+
+### T16. Checking for breached passwords without leaking them
+- **Tension:** Checking a password against a third-party breach database sounds like sending the password to a third party.
+- **Question that exposed it:** "What exactly leaves our server?" (same lens as T4)
+- **Resolution:** HIBP range API with k-anonymity — only a 5-character hash prefix is sent; matching happens locally.
+- **Lesson:** "Use a third party" vs. "keep it private" is often a false choice. Look for protocols designed to share *just enough*.
+
+### T17. Lockout can be weaponized
+- **Tension:** Locking an account after N failures stops guessing — but lets anyone lock out a real user, and there's no self-service reset yet (T13).
+- **Question that exposed it:** "How could an attacker use this defense *against* a legitimate user?"
+- **Resolution:** Soft lockout with escalating delays (ADR-0008).
+- **Lesson:** **Every defense is also a mechanism an attacker can trigger.** Ask how each control can be abused, not just whether it blocks the attack.
+
+### T18. Serverless has no memory between requests
+- **Tension:** Standard Express rate limiters keep counters in memory; on Lambda each instance has its own short-lived memory, so limits silently don't work.
+- **Question that exposed it:** "Where does this state live, and does every instance see the same copy?"
+- **Resolution:** Store counters in Neon (WAF rejected for cost).
+- **Lesson:** With serverless (ADR-0002), **anything that must be remembered across requests needs an external store**: sessions, rate limits, caches. A library that "works" locally can fail silently in production.
+
 ---
 
 ## Open — new questions created by recent decisions
@@ -104,8 +128,8 @@ The goal of this file is to build the skill of *spotting* design problems. Each 
 - **Likely answer:** Use the provider's connection pooler (e.g. Neon's pooled endpoint).
 - **Lesson:** Serverless compute + traditional database = ask "who manages connections?"
 
-### O8. Account creation, password policy, brute-force protection
-- In progress — see next batch of auth questions.
+### O8. Data model review
+- Auth decisions add four tables: `Session`, `ExtensionToken`, `InviteCode`, `LoginAttempt`. Review the full Prisma schema against requirements and the threat model.
 
 ### O7. Product name / domain name
 - Not blocking — the domain only appears in config (CORS, certificate, extension API URL). "JobTrack" is the working name. Decide before deployment.
